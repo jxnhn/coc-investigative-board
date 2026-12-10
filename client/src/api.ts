@@ -72,6 +72,11 @@ export const api = {
   // Quadro
   getBoard: () =>
     request<{ title: string; nodes: BoardNodeDTO[]; edges: BoardEdgeDTO[] }>('/api/board'),
+  updateBoardTitle: (title: string) =>
+    request<{ title: string }>('/api/board/title', {
+      method: 'PATCH',
+      body: JSON.stringify({ title }),
+    }),
 
   // Painel do Mestre (exclusivo)
   listKeeperEvidences: () => request<{ evidences: KeeperEvidence[] }>('/api/keeper/evidences'),

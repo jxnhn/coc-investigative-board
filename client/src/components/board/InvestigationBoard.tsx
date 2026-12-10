@@ -140,8 +140,8 @@ const BoardInner: React.FC<InvestigationBoardProps> = ({
 }) => {
   const reactFlow = useReactFlow();
   const [boardTitle, setBoardTitle] = useState('Quadro de Investigação');
-  const [editingTitle, setEditingTitle] = useState(false);
   const [titleDraft, setTitleDraft] = useState('Quadro de Investigação');
+  const isEditingTitleRef = useRef(false);
   const [nodes, setNodes, onNodesChange] = useNodesState<Node>([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
   const [evidences, setEvidences] = useState<PublicEvidence[]>([]);
@@ -371,7 +371,9 @@ const BoardInner: React.FC<InvestigationBoardProps> = ({
 
     const onTitleUpdated = ({ title }: { title: string }) => {
       setBoardTitle(title);
-      setTitleDraft(title);
+      if (!isEditingTitleRef.current) {
+        setTitleDraft(title);
+      }
     };
 
     const onNodeCreated = (dto: BoardNodeDTO) => {
@@ -835,49 +837,42 @@ const BoardInner: React.FC<InvestigationBoardProps> = ({
     <div className="relative h-screen w-screen overflow-hidden board-surface">
       {/* Barra superior discreta */}
       <header className="absolute top-0 left-0 right-0 z-30 h-14 wood-panel border-b px-5 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3 min-w-0">
+        <div className="flex items-center gap-3 min-w-0 flex-1 max-w-md">
           <div className="w-2.5 h-2.5 rounded-full bg-[#b02a2a] shadow-[0_0_8px_#b02a2a] shrink-0" />
-          <div className="min-w-0">
-            {editingTitle ? (
-              <input
-                type="text"
-                autoFocus
-                maxLength={80}
-                value={titleDraft}
-                onChange={(e) => setTitleDraft(e.target.value)}
-                onBlur={() => {
-                  const cleaned = titleDraft.trim() || 'Quadro de Investigação';
-                  setBoardTitle(cleaned);
-                  setTitleDraft(cleaned);
-                  setEditingTitle(false);
+          <div className="group relative flex items-center gap-1.5 min-w-0 flex-1">
+            <input
+              type="text"
+              maxLength={80}
+              value={titleDraft}
+              aria-label="Nome do quadro"
+              title="Clique para alterar o nome do quadro"
+              onFocus={() => {
+                isEditingTitleRef.current = true;
+              }}
+              onChange={(e) => setTitleDraft(e.target.value)}
+              onBlur={() => {
+                isEditingTitleRef.current = false;
+                const cleaned = titleDraft.trim() || 'Quadro de Investigação';
+                setBoardTitle(cleaned);
+                setTitleDraft(cleaned);
+                void api.updateBoardTitle(cleaned).catch(() => {
                   getSocket()?.emit('board:title:update', { title: cleaned });
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    (e.target as HTMLInputElement).blur();
-                  } else if (e.key === 'Escape') {
-                    setTitleDraft(boardTitle);
-                    setEditingTitle(false);
-                  }
-                }}
-                className="font-display text-lg font-bold text-[#f3e8d2] bg-[#140e0a] border border-[#b89352] rounded px-2 py-0.5 focus:outline-none w-64 sm:w-80"
-              />
-            ) : (
-              <button
-                type="button"
-                onClick={() => {
+                });
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  (e.target as HTMLInputElement).blur();
+                } else if (e.key === 'Escape') {
+                  e.preventDefault();
+                  isEditingTitleRef.current = false;
                   setTitleDraft(boardTitle);
-                  setEditingTitle(true);
-                }}
-                title="Clique para alterar o nome do quadro"
-                className="group flex items-center gap-2 text-left rounded px-1.5 py-0.5 -ml-1.5 hover:bg-[#2c1f16] transition-colors cursor-pointer max-w-full"
-              >
-                <h1 className="font-display text-lg font-bold text-[#f3e8d2] truncate leading-none">
-                  {boardTitle}
-                </h1>
-                <Pencil className="w-3.5 h-3.5 text-[#b89352] opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
-              </button>
-            )}
+                  (e.target as HTMLInputElement).blur();
+                }
+              }}
+              className="w-full font-display text-lg font-bold text-[#f3e8d2] bg-transparent hover:bg-[#2c1f16]/70 focus:bg-[#140e0a] border border-transparent hover:border-[#4a3525] focus:border-[#b89352] rounded px-2 py-1 focus:outline-none transition-colors truncate"
+            />
+            <Pencil className="w-3.5 h-3.5 text-[#b89352] opacity-40 group-hover:opacity-100 pointer-events-none shrink-0" />
           </div>
         </div>
 

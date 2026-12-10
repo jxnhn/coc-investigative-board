@@ -7,6 +7,7 @@ import {
   deleteBoardEdge,
   deleteBoardNode,
   getBoardState,
+  setBoardTitle,
   updateBoardEdge,
   updateBoardNode,
 } from '../services/boardService.js';
@@ -18,6 +19,12 @@ boardRouter.use(requireAuth);
 boardRouter.get('/', (_req, res) => {
   const state = getBoardState();
   res.json(state);
+});
+
+boardRouter.patch('/title', (req, res) => {
+  const title = setBoardTitle(typeof req.body?.title === 'string' ? req.body.title : '');
+  getIO()?.to('board').emit('board:title:updated', { title });
+  res.json({ title });
 });
 
 boardRouter.post('/nodes', (req: AuthenticatedRequest, res) => {
