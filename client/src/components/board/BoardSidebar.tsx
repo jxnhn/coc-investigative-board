@@ -9,7 +9,6 @@ import {
 import {
   GROUP_COLORS,
   PIN_COLORS,
-  STICKY_COLORS,
   type LineStyle,
 } from '../../types';
 
@@ -96,35 +95,9 @@ export const BoardSidebar: React.FC<BoardSidebarProps> = ({
         })}
       </div>
 
-      {/* Painel contextual de opções da ferramenta ativa */}
-      {activeTool !== 'select' && (
+      {/* Painel contextual de opções da ferramenta ativa (Nota é colocada direto no quadro e a cor escolhida na própria nota) */}
+      {activeTool !== 'select' && activeTool !== 'stickyNote' && (
         <div className="wood-panel rounded-lg border p-3 w-48 space-y-2.5">
-          {activeTool === 'stickyNote' && (
-            <>
-              <p className="font-typewriter text-[10px] uppercase tracking-wider text-[#b89352]">
-                Cor da Nota
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {STICKY_COLORS.map((c) => (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() => onChangeSettings({ stickyColorId: c.id })}
-                    style={{ backgroundColor: c.bg }}
-                    className={`w-6 h-6 rounded-full border-2 cursor-pointer ${
-                      settings.stickyColorId === c.id
-                        ? 'border-white scale-110'
-                        : 'border-black/40'
-                    }`}
-                    title={c.label}
-                  />
-                ))}
-              </div>
-              <p className="text-[11px] text-[#a99275]">
-                Clique no quadro para colar a nota.
-              </p>
-            </>
-          )}
 
           {activeTool === 'pin' && (
             <>

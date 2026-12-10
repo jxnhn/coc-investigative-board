@@ -70,7 +70,8 @@ export const api = {
     }),
 
   // Quadro
-  getBoard: () => request<{ nodes: BoardNodeDTO[]; edges: BoardEdgeDTO[] }>('/api/board'),
+  getBoard: () =>
+    request<{ title: string; nodes: BoardNodeDTO[]; edges: BoardEdgeDTO[] }>('/api/board'),
 
   // Painel do Mestre (exclusivo)
   listKeeperEvidences: () => request<{ evidences: KeeperEvidence[] }>('/api/keeper/evidences'),

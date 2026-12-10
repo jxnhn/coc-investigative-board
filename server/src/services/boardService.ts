@@ -77,7 +77,24 @@ function mapEdgeRow(row: EdgeRow): BoardEdgeDTO {
   };
 }
 
-export function getBoardState(): { nodes: BoardNodeDTO[]; edges: BoardEdgeDTO[] } {
+const DEFAULT_BOARD_TITLE = 'Quadro de Investigação';
+
+export function getBoardTitle(): string {
+  const row = db
+    .prepare("SELECT value FROM board_meta WHERE key = 'title'")
+    .get() as { value: string } | undefined;
+  return row?.value?.trim() || DEFAULT_BOARD_TITLE;
+}
+
+export function setBoardTitle(title: string): string {
+  const cleaned = title.trim().slice(0, 80) || DEFAULT_BOARD_TITLE;
+  db.prepare(
+    "INSERT INTO board_meta (key, value) VALUES ('title', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value"
+  ).run(cleaned);
+  return cleaned;
+}
+
+export function getBoardState(): { title: string; nodes: BoardNodeDTO[]; edges: BoardEdgeDTO[] } {
   // Garante no backend que nunca retorna nós de evidências não liberadas
   const nodeRows = db
     .prepare(
@@ -100,6 +117,7 @@ export function getBoardState(): { nodes: BoardNodeDTO[]; edges: BoardEdgeDTO[] 
     .map(mapEdgeRow);
 
   return {
+    title: getBoardTitle(),
     nodes: nodeRows.map(mapNodeRow),
     edges,
   };

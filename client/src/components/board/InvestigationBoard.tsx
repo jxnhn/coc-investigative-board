@@ -12,7 +12,7 @@ import {
   type Node,
   type OnNodeDrag,
 } from '@xyflow/react';
-import { Lock, LogOut, Trash2, Users, X } from 'lucide-react';
+import { Lock, LogOut, Pencil, Trash2, Users, X } from 'lucide-react';
 import { api } from '../../api';
 import { getSocket } from '../../socket';
 import {
@@ -139,6 +139,9 @@ const BoardInner: React.FC<InvestigationBoardProps> = ({
   onLogout,
 }) => {
   const reactFlow = useReactFlow();
+  const [boardTitle, setBoardTitle] = useState('Quadro de Investigação');
+  const [editingTitle, setEditingTitle] = useState(false);
+  const [titleDraft, setTitleDraft] = useState('Quadro de Investigação');
   const [nodes, setNodes, onNodesChange] = useNodesState<Node>([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
   const [evidences, setEvidences] = useState<PublicEvidence[]>([]);
@@ -179,6 +182,7 @@ const BoardInner: React.FC<InvestigationBoardProps> = ({
   const dragStartPositionsRef = useRef<
     Array<{ id: string; position: { x: number; y: number }; parentId: string | null }>
   >([]);
+  const autoSelectNodeIdRef = useRef<string | null>(null);
 
   const pushUndo = useCallback((action: UndoAction) => {
     undoStackRef.current = [...undoStackRef.current.slice(-49), action];
@@ -329,6 +333,9 @@ const BoardInner: React.FC<InvestigationBoardProps> = ({
       try {
         const [evRes, boardRes] = await Promise.all([api.listPublicEvidences(), api.getBoard()]);
         if (cancelled) return;
+        const loadedTitle = boardRes.title || 'Quadro de Investigação';
+        setBoardTitle(loadedTitle);
+        setTitleDraft(loadedTitle);
         setEvidences(evRes.evidences);
         setNodes(boardRes.nodes.map((n) => dtoToFlowNode(n, evRes.evidences)));
         setEdges(boardRes.edges.map(dtoToFlowEdge));
@@ -362,10 +369,19 @@ const BoardInner: React.FC<InvestigationBoardProps> = ({
     const socket = getSocket();
     if (!socket) return;
 
+    const onTitleUpdated = ({ title }: { title: string }) => {
+      setBoardTitle(title);
+      setTitleDraft(title);
+    };
+
     const onNodeCreated = (dto: BoardNodeDTO) => {
+      const shouldSelect = autoSelectNodeIdRef.current === dto.id;
+      if (shouldSelect) autoSelectNodeIdRef.current = null;
       setNodes((nds) => {
         if (nds.some((n) => n.id === dto.id)) return nds;
-        return [...nds, dtoToFlowNode(dto, evidencesRef.current)];
+        const baseNodes = shouldSelect ? nds.map((n) => ({ ...n, selected: false })) : nds;
+        const created = dtoToFlowNode(dto, evidencesRef.current);
+        return [...baseNodes, shouldSelect ? { ...created, selected: true } : created];
       });
     };
 
@@ -461,6 +477,7 @@ const BoardInner: React.FC<InvestigationBoardProps> = ({
       setOnlineUsers(users);
     };
 
+    socket.on('board:title:updated', onTitleUpdated);
     socket.on('board:node:created', onNodeCreated);
     socket.on('board:node:dragged', onNodeDragged);
     socket.on('board:nodes:moved', onNodesMoved);
@@ -475,6 +492,7 @@ const BoardInner: React.FC<InvestigationBoardProps> = ({
     socket.on('presence:update', onPresenceUpdate);
 
     return () => {
+      socket.off('board:title:updated', onTitleUpdated);
       socket.off('board:node:created', onNodeCreated);
       socket.off('board:node:dragged', onNodeDragged);
       socket.off('board:nodes:moved', onNodesMoved);
@@ -643,6 +661,7 @@ const BoardInner: React.FC<InvestigationBoardProps> = ({
       const id = crypto.randomUUID();
 
       if (activeTool === 'stickyNote') {
+        autoSelectNodeIdRef.current = id;
         socket.emit('board:node:create', {
           id,
           type: 'stickyNote',
@@ -650,7 +669,7 @@ const BoardInner: React.FC<InvestigationBoardProps> = ({
           width: 210,
           height: 170,
           zIndex: 15,
-          data: { text: '', colorId: toolSettings.stickyColorId },
+          data: { text: '', colorId: 'parchment' },
         });
       } else if (activeTool === 'pin') {
         socket.emit('board:node:create', {
@@ -817,14 +836,48 @@ const BoardInner: React.FC<InvestigationBoardProps> = ({
       {/* Barra superior discreta */}
       <header className="absolute top-0 left-0 right-0 z-30 h-14 wood-panel border-b px-5 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-2.5 h-2.5 rounded-full bg-[#b02a2a] shadow-[0_0_8px_#b02a2a]" />
+          <div className="w-2.5 h-2.5 rounded-full bg-[#b02a2a] shadow-[0_0_8px_#b02a2a] shrink-0" />
           <div className="min-w-0">
-            <h1 className="font-display text-lg font-bold text-[#f3e8d2] truncate leading-none">
-              Quadro de Investigação
-            </h1>
-            <p className="font-typewriter text-[10px] uppercase tracking-[0.18em] text-[#b89352] mt-0.5">
-              Call of Cthulhu • Mural Colaborativo
-            </p>
+            {editingTitle ? (
+              <input
+                type="text"
+                autoFocus
+                maxLength={80}
+                value={titleDraft}
+                onChange={(e) => setTitleDraft(e.target.value)}
+                onBlur={() => {
+                  const cleaned = titleDraft.trim() || 'Quadro de Investigação';
+                  setBoardTitle(cleaned);
+                  setTitleDraft(cleaned);
+                  setEditingTitle(false);
+                  getSocket()?.emit('board:title:update', { title: cleaned });
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    (e.target as HTMLInputElement).blur();
+                  } else if (e.key === 'Escape') {
+                    setTitleDraft(boardTitle);
+                    setEditingTitle(false);
+                  }
+                }}
+                className="font-display text-lg font-bold text-[#f3e8d2] bg-[#140e0a] border border-[#b89352] rounded px-2 py-0.5 focus:outline-none w-64 sm:w-80"
+              />
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setTitleDraft(boardTitle);
+                  setEditingTitle(true);
+                }}
+                title="Clique para alterar o nome do quadro"
+                className="group flex items-center gap-2 text-left rounded px-1.5 py-0.5 -ml-1.5 hover:bg-[#2c1f16] transition-colors cursor-pointer max-w-full"
+              >
+                <h1 className="font-display text-lg font-bold text-[#f3e8d2] truncate leading-none">
+                  {boardTitle}
+                </h1>
+                <Pencil className="w-3.5 h-3.5 text-[#b89352] opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
+              </button>
+            )}
           </div>
         </div>
 

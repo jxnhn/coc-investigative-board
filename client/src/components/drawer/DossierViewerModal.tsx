@@ -261,7 +261,7 @@ export const DossierViewerModal: React.FC<DossierViewerModalProps> = ({
               >
                 <div className="flex items-center justify-between">
                   <span className="font-typewriter text-[10px] uppercase tracking-[0.2em] text-[#cbb58d]">
-                    Dept. de Investigação • 1926
+                    Arquivo de Investigação
                   </span>
                   <span className="stamp-confidential text-[10px] text-[#d96b6b]">
                     CONFIDENCIAL
@@ -388,7 +388,7 @@ export const DossierViewerModal: React.FC<DossierViewerModalProps> = ({
 
               {/* Rodapé da folha */}
               <div className="pt-2 mt-2 border-t border-[#cbb58d] flex items-center justify-between text-[10px] font-typewriter text-[#6d5742]">
-                <span>ARQUIVO POLICIAL DE ARKHAM</span>
+                <span>ARQUIVO DE EVIDÊNCIAS</span>
                 <span>FOLHA {sheet.pageIndexInEvidence}</span>
               </div>
             </div>
