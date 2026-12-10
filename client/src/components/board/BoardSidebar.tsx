@@ -143,18 +143,25 @@ export const BoardSidebar: React.FC<BoardSidebarProps> = ({
                 ))}
               </div>
               <div className="grid grid-cols-4 gap-1">
-                {[14, 20, 26, 34].map((size) => (
+                {(
+                  [
+                    { label: 'S', size: 14 },
+                    { label: 'M', size: 20 },
+                    { label: 'L', size: 26 },
+                    { label: 'XL', size: 34 },
+                  ] as const
+                ).map((opt) => (
                   <button
-                    key={size}
+                    key={opt.label}
                     type="button"
-                    onClick={() => onChangeSettings({ textSize: size })}
+                    onClick={() => onChangeSettings({ textSize: opt.size })}
                     className={`py-1 rounded text-[10px] font-typewriter border cursor-pointer ${
-                      settings.textSize === size
+                      settings.textSize === opt.size
                         ? 'bg-[#a81c1c] border-[#d64545] text-[#f5efe0]'
                         : 'bg-[#24170e] border-[#6b492c] text-[#e8dcc2]'
                     }`}
                   >
-                    {size}
+                    {opt.label}
                   </button>
                 ))}
               </div>

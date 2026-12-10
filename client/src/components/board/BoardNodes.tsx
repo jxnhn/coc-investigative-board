@@ -334,18 +334,25 @@ export const FreeTextNode: React.FC<NodeProps> = ({ id, data, selected }) => {
 
       {selected && (
         <div className="nodrag absolute -top-11 left-0 flex items-center gap-1.5 px-2 py-1 rounded bg-[#2b1b10]/95 border border-[#6b492c] shadow-lg z-30 whitespace-nowrap">
-          {[14, 20, 26, 34].map((size) => (
+          {(
+            [
+              { label: 'S', size: 14 },
+              { label: 'M', size: 20 },
+              { label: 'L', size: 26 },
+              { label: 'XL', size: 34 },
+            ] as const
+          ).map((opt) => (
             <button
-              key={size}
+              key={opt.label}
               type="button"
-              onClick={() => actions?.onUpdateData(id, { fontSize: size })}
+              onClick={() => actions?.onUpdateData(id, { fontSize: opt.size })}
               className={`px-1.5 py-0.5 rounded text-[10px] font-typewriter cursor-pointer ${
-                fontSize === size
+                fontSize === opt.size
                   ? 'bg-[#d4a656] text-[#1a120d]'
                   : 'text-[#e8dcc2] hover:bg-[#3f2a1a]'
               }`}
             >
-              {size}px
+              {opt.label}
             </button>
           ))}
           <div className="w-px h-4 bg-[#6b492c] mx-0.5" />
