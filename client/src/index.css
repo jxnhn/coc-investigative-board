@@ -3,20 +3,20 @@
 
 @layer base {
   :root {
-    --wood-deep: #150f0b;
-    --wood-dark: #211711;
-    --wood-mid: #32231a;
-    --wood-border: #4a3525;
-    --cork-bg: #261d16;
-    --parchment: #f3e8d2;
-    --parchment-mid: #e6d5b5;
-    --parchment-dark: #cdb68f;
-    --ink: #1e1814;
-    --ink-muted: #524336;
-    --crimson: #8f1d1d;
-    --crimson-bright: #b02a2a;
-    --brass: #b89352;
-    --brass-dim: #7f6334;
+    --wood-deep: #24170e;
+    --wood-dark: #332114;
+    --wood-mid: #472f1d;
+    --wood-border: #6b492c;
+    --cork-base: #b47838;
+    --parchment: #f5efe0;
+    --parchment-mid: #e8dcc2;
+    --parchment-dark: #cbb894;
+    --ink: #1c1713;
+    --ink-muted: #4f4235;
+    --crimson: #a81c1c;
+    --crimson-bright: #c92626;
+    --brass: #d4a656;
+    --brass-dim: #946f33;
   }
 
   * {
@@ -30,16 +30,17 @@
     width: 100%;
     margin: 0;
     padding: 0;
-    font-family: 'Crimson Pro', Georgia, serif;
+    font-family: 'Courier Prime', 'Courier New', monospace;
   }
 }
 
 .font-display {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: 'Special Elite', 'Courier Prime', monospace;
+  letter-spacing: 0.02em;
 }
 
 .font-typewriter {
-  font-family: 'Special Elite', 'Courier New', monospace;
+  font-family: 'Special Elite', 'Courier Prime', monospace;
 }
 
 .font-handwriting {
@@ -47,41 +48,56 @@
 }
 
 .font-serif-body {
-  font-family: 'Crimson Pro', Georgia, serif;
+  font-family: 'Courier Prime', 'Courier New', monospace;
 }
 
-/* Textura de quadro de cortiça / mesa investigativa escura */
+/* Textura realista de quadro de cortiça / madeira clara quente com luz de luminária */
 .board-surface {
-  background-color: #211913;
+  background-color: #b47838;
   background-image:
-    radial-gradient(circle at 50% 45%, rgba(62, 45, 32, 0.45) 0%, rgba(18, 13, 9, 0.88) 100%),
-    radial-gradient(rgba(184, 147, 82, 0.08) 1px, transparent 1px),
-    radial-gradient(rgba(0, 0, 0, 0.28) 1px, transparent 1px);
-  background-size: 100% 100%, 28px 28px, 14px 14px;
-  background-position: 0 0, 0 0, 7px 7px;
+    radial-gradient(
+      ellipse 72% 68% at 50% 42%,
+      rgba(255, 224, 154, 0.28) 0%,
+      rgba(184, 121, 52, 0.08) 48%,
+      rgba(48, 26, 9, 0.72) 100%
+    ),
+    url('/cork-texture.svg');
+  background-size: 100% 100%, 320px 320px;
+  background-repeat: no-repeat, repeat;
+  box-shadow: inset 0 0 90px rgba(32, 16, 5, 0.65);
 }
 
 /* Textura de papel envelhecido para dossiês e evidências */
 .paper-sheet {
-  background-color: #f3e8d2;
+  background-color: #f4eee0;
   background-image:
-    radial-gradient(ellipse at top left, rgba(255, 252, 244, 0.5), transparent 65%),
-    radial-gradient(ellipse at bottom right, rgba(161, 132, 88, 0.28), transparent 70%),
+    radial-gradient(ellipse at top left, rgba(255, 253, 248, 0.65), transparent 62%),
+    radial-gradient(ellipse at bottom right, rgba(168, 138, 92, 0.24), transparent 72%),
     repeating-linear-gradient(
       0deg,
-      rgba(90, 68, 42, 0.025) 0px,
-      rgba(90, 68, 42, 0.025) 1px,
+      rgba(82, 62, 38, 0.025) 0px,
+      rgba(82, 62, 38, 0.025) 1px,
       transparent 1px,
       transparent 4px
     );
-  color: #1e1814;
+  color: #1c1713;
 }
 
-/* Madeira escura para sidebar, topo e gaveta */
+/* Moldura / painel em marrom fosco sólido harmonizado com a cortiça */
 .wood-panel {
-  background: linear-gradient(180deg, #251a13 0%, #1a120d 100%);
-  border-color: #453123;
-  box-shadow: inset 0 1px 0 rgba(184, 147, 82, 0.14), 0 8px 24px rgba(0, 0, 0, 0.55);
+  background-color: #2f1f14;
+  border-color: #573c28;
+  box-shadow: 0 10px 26px rgba(20, 10, 3, 0.48);
+}
+
+/* Etiqueta de papel branco datilografada (estilo recorte de quadro de investigação) */
+.paper-label-strip {
+  background: linear-gradient(180deg, #faf6ec 0%, #ede4d0 100%);
+  color: #181411;
+  border: 1px solid rgba(120, 96, 68, 0.35);
+  box-shadow:
+    0 3px 8px rgba(28, 14, 4, 0.42),
+    0 1px 2px rgba(0, 0, 0, 0.3);
 }
 
 /* Carimbo confidencial */
@@ -96,15 +112,15 @@
   transform: rotate(-4deg);
 }
 
-/* Sombras realistas de papel sobre o quadro */
+/* Sombras realistas de papel projetadas sobre a cortiça */
 .evidence-shadow {
   box-shadow:
-    0 10px 24px -6px rgba(0, 0, 0, 0.65),
-    0 3px 8px rgba(0, 0, 0, 0.45),
-    inset 0 0 0 1px rgba(80, 58, 36, 0.25);
+    0 12px 24px -6px rgba(34, 17, 5, 0.58),
+    0 4px 10px rgba(34, 17, 5, 0.38),
+    inset 0 0 0 1px rgba(92, 68, 42, 0.22);
 }
 
-/* Customizações do React Flow para o tema 1920s */
+/* Customizações do React Flow */
 .react-flow__pane {
   cursor: grab;
 }
@@ -112,15 +128,15 @@
   cursor: grabbing;
 }
 .react-flow__selection {
-  background: rgba(184, 147, 82, 0.14) !important;
-  border: 1px dashed #b89352 !important;
+  background: rgba(255, 244, 214, 0.18) !important;
+  border: 1.5px dashed #f5efe0 !important;
 }
 .react-flow__handle {
   width: 16px !important;
   height: 16px !important;
-  background: #9e2222 !important;
-  border: 2.5px solid #f3e8d2 !important;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+  background: #b51f1f !important;
+  border: 2.5px solid #f7f1e3 !important;
+  box-shadow: 0 2px 6px rgba(28, 12, 4, 0.65);
   transition: transform 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
 }
 .react-flow__handle::after {
@@ -131,39 +147,25 @@
 }
 .react-flow__handle:hover {
   transform: scale(1.28);
-  background: #c99d4e !important;
-  box-shadow: 0 0 0 4px rgba(184, 147, 82, 0.28), 0 2px 8px rgba(0, 0, 0, 0.65);
-}
-.react-flow__controls {
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5) !important;
-  border: 1px solid #4a3525 !important;
-  border-radius: 6px !important;
-  overflow: hidden;
-}
-.react-flow__controls-button {
-  background: #211711 !important;
-  color: #e6d5b5 !important;
-  border-bottom: 1px solid #3c2a1e !important;
-}
-.react-flow__controls-button:hover {
-  background: #32231a !important;
+  background: #d4a656 !important;
+  box-shadow: 0 0 0 4px rgba(245, 239, 224, 0.35), 0 2px 8px rgba(0, 0, 0, 0.65);
 }
 .react-flow__attribution {
   display: none !important;
 }
 
-/* Scrollbar discreta no tema */
+/* Scrollbar discreta no tema madeira quente */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #17100c;
+  background: #24170e;
 }
 ::-webkit-scrollbar-thumb {
-  background: #463224;
+  background: #614228;
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #674b36;
+  background: #825a38;
 }

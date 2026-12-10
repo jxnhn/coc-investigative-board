@@ -109,33 +109,33 @@ export const PAGE_TYPE_LABELS: Record<EvidencePageType, string> = {
 };
 
 export const STICKY_COLORS = [
-  { id: 'parchment', label: 'Papel Antigo', bg: '#efe1b6', border: '#c5ae76', text: '#261d14' },
-  { id: 'amber', label: 'Âmbar', bg: '#e8c98a', border: '#b7914c', text: '#271b0e' },
-  { id: 'rose', label: 'Sépia Rosado', bg: '#e3beb6', border: '#b37d72', text: '#2b1614' },
-  { id: 'sage', label: 'Musgo Pálido', bg: '#cfd4ba', border: '#8f9875', text: '#1d2216' },
-  { id: 'slate', label: 'Cinza Arquivo', bg: '#cdd3d8', border: '#8a959e', text: '#182026' },
+  { id: 'parchment', label: 'Amarelo Clássico', bg: '#f5e49c', border: '#ccb766', text: '#241c12' },
+  { id: 'amber', label: 'Creme Antigo', bg: '#f2dec0', border: '#c7aa7e', text: '#261b0e' },
+  { id: 'rose', label: 'Salmão Papel', bg: '#f0cbc2', border: '#c28f82', text: '#2b1614' },
+  { id: 'sage', label: 'Verde Pálido', bg: '#d7e0c3', border: '#9dab80', text: '#1d2216' },
+  { id: 'slate', label: 'Azul Arquivo', bg: '#d4dfe8', border: '#91a5b5', text: '#182026' },
 ] as const;
 
 export const PIN_COLORS = [
-  { id: 'crimson', label: 'Vermelho Sangue', hex: '#a62121' },
-  { id: 'brass', label: 'Latão', hex: '#c89e4c' },
-  { id: 'emerald', label: 'Verde Escuro', hex: '#2e6b4e' },
-  { id: 'navy', label: 'Azul Petróleo', hex: '#2a5678' },
-  { id: 'obsidian', label: 'Preto Carvão', hex: '#231f1d' },
+  { id: 'crimson', label: 'Vermelho Vivo', hex: '#b81c1c' },
+  { id: 'brass', label: 'Latão', hex: '#d4a656' },
+  { id: 'emerald', label: 'Verde Escuro', hex: '#286646' },
+  { id: 'navy', label: 'Azul Marinho', hex: '#234e70' },
+  { id: 'obsidian', label: 'Preto Carvão', hex: '#1f1b19' },
 ] as const;
 
 export const STRING_COLORS = [
-  { id: 'crimson', label: 'Fio Vermelho', hex: '#a62121' },
-  { id: 'twine', label: 'Barbante Cru', hex: '#c9b186' },
-  { id: 'brass', label: 'Dourado Antigo', hex: '#c49442' },
-  { id: 'navy', label: 'Azul Marinho', hex: '#3a6c8e' },
-  { id: 'forest', label: 'Verde Oliva', hex: '#4c7753' },
-  { id: 'charcoal', label: 'Preto Nanquim', hex: '#1d1917' },
+  { id: 'crimson', label: 'Fio Vermelho', hex: '#b81c1c' },
+  { id: 'twine', label: 'Barbante Cru', hex: '#f0e2c4' },
+  { id: 'brass', label: 'Dourado', hex: '#d6a03c' },
+  { id: 'navy', label: 'Azul Marinho', hex: '#1e4d73' },
+  { id: 'forest', label: 'Verde Escuro', hex: '#265c3a' },
+  { id: 'charcoal', label: 'Preto Nanquim', hex: '#1b1715' },
 ] as const;
 
 export const GROUP_COLORS = [
-  { id: 'brass', label: 'Pasta Parda', border: '#b89352', bg: 'rgba(184, 147, 82, 0.08)' },
-  { id: 'crimson', label: 'Suspeitos / Alerta', border: '#a62121', bg: 'rgba(166, 33, 33, 0.09)' },
-  { id: 'sage', label: 'Locais / Mapas', border: '#5c8264', bg: 'rgba(92, 130, 100, 0.09)' },
-  { id: 'navy', label: 'Ocultismo', border: '#467294', bg: 'rgba(70, 114, 148, 0.09)' },
+  { id: 'brass', label: 'Madeira / Clássico', border: '#3b2412', bg: 'rgba(42, 24, 10, 0.14)' },
+  { id: 'crimson', label: 'Suspeitos / Alerta', border: '#9e1919', bg: 'rgba(158, 25, 25, 0.12)' },
+  { id: 'sage', label: 'Locais / Mapas', border: '#235235', bg: 'rgba(35, 82, 53, 0.13)' },
+  { id: 'navy', label: 'Conexões / Oculto', border: '#1d3f5e', bg: 'rgba(29, 63, 94, 0.13)' },
 ] as const;

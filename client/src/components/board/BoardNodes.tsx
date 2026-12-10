@@ -302,21 +302,22 @@ export const PinNode: React.FC<NodeProps> = ({ id, data, selected }) => {
             actions?.onUpdateData(id, { label });
           }
         }}
-        placeholder="Marcador..."
-        className="nodrag mt-1 px-1.5 py-0.5 w-28 text-center rounded-xs bg-[#18110c]/85 border border-[#4a3525]/80 text-[11px] font-typewriter text-[#f3e8d2] placeholder-[#826f57] focus:outline-none focus:border-[#b89352]"
+        placeholder="MARCADOR"
+        className="nodrag mt-1.5 px-2 py-0.5 w-32 text-center rounded-[1px] paper-label-strip text-[11px] font-typewriter uppercase tracking-wider placeholder:text-[#8c7a64] focus:outline-none focus:ring-1 focus:ring-[#b81c1c]"
       />
     </div>
   );
 };
 
 /* =========================
- * 4. TEXTO LIVRE
+ * 4. TEXTO LIVRE (Etiqueta datilografada de papel sobre cortiça)
  * ========================= */
 export const FreeTextNode: React.FC<NodeProps> = ({ id, data, selected }) => {
   const actions = data.actions as BoardNodeActions | undefined;
   const remoteText = typeof data.text === 'string' ? data.text : '';
-  const color = typeof data.color === 'string' ? data.color : '#f3e8d2';
-  const fontSize = typeof data.fontSize === 'number' ? data.fontSize : 22;
+  const rawColor = typeof data.color === 'string' ? data.color : '#1a1512';
+  const color = rawColor.toLowerCase() === '#f3e8d2' ? '#1a1512' : rawColor;
+  const fontSize = typeof data.fontSize === 'number' ? data.fontSize : 20;
   const [text, setText] = useState(remoteText);
 
   useEffect(() => {
@@ -325,44 +326,51 @@ export const FreeTextNode: React.FC<NodeProps> = ({ id, data, selected }) => {
 
   return (
     <div
-      className={`relative min-w-[160px] px-2.5 py-1.5 rounded-xs ${
-        selected ? 'ring-1 ring-dashed ring-[#b89352] bg-black/25' : ''
+      className={`relative min-w-[160px] px-3 py-1.5 rounded-[1px] paper-label-strip ${
+        selected ? 'ring-2 ring-[#b81c1c]' : ''
       }`}
     >
       <FourWayHandles />
 
       {selected && (
-        <div className="nodrag absolute -top-10 left-0 flex items-center gap-1.5 px-2 py-1 rounded bg-[#1b130e]/95 border border-[#5a422e] shadow-lg z-30 whitespace-nowrap">
-          {[16, 22, 30, 40].map((size) => (
+        <div className="nodrag absolute -top-11 left-0 flex items-center gap-1.5 px-2 py-1 rounded bg-[#2b1b10]/95 border border-[#6b492c] shadow-lg z-30 whitespace-nowrap">
+          {(
+            [
+              { label: 'S', size: 14 },
+              { label: 'M', size: 20 },
+              { label: 'L', size: 26 },
+              { label: 'XL', size: 34 },
+            ] as const
+          ).map((opt) => (
             <button
-              key={size}
+              key={opt.label}
               type="button"
-              onClick={() => actions?.onUpdateData(id, { fontSize: size })}
+              onClick={() => actions?.onUpdateData(id, { fontSize: opt.size })}
               className={`px-1.5 py-0.5 rounded text-[10px] font-typewriter cursor-pointer ${
-                fontSize === size
-                  ? 'bg-[#b89352] text-[#1a120d]'
-                  : 'text-[#cbb89d] hover:bg-[#2f2117]'
+                fontSize === opt.size
+                  ? 'bg-[#d4a656] text-[#1a120d]'
+                  : 'text-[#e8dcc2] hover:bg-[#3f2a1a]'
               }`}
             >
-              {size}px
+              {opt.label}
             </button>
           ))}
-          <div className="w-px h-4 bg-[#4a3525] mx-0.5" />
-          {['#f3e8d2', '#d97777', '#d8b46a', '#9fc4a4', '#9ab8d4'].map((hex) => (
+          <div className="w-px h-4 bg-[#6b492c] mx-0.5" />
+          {['#1a1512', '#9e1919', '#1e466b', '#225233', '#5c3818'].map((hex) => (
             <button
               key={hex}
               type="button"
               onClick={() => actions?.onUpdateData(id, { color: hex })}
               style={{ backgroundColor: hex }}
               className={`w-3.5 h-3.5 rounded-full border cursor-pointer ${
-                color === hex ? 'border-white scale-110' : 'border-black/40'
+                color === hex ? 'border-white scale-115' : 'border-white/30'
               }`}
             />
           ))}
           <button
             type="button"
             onClick={() => actions?.onDeleteNode(id)}
-            className="ml-1 p-0.5 text-[#e3a3a3] hover:text-white cursor-pointer"
+            className="ml-1 p-0.5 text-[#f0b4b4] hover:text-white cursor-pointer"
             title="Excluir texto"
           >
             <Trash2 className="w-3.5 h-3.5" />
@@ -379,9 +387,9 @@ export const FreeTextNode: React.FC<NodeProps> = ({ id, data, selected }) => {
             actions?.onUpdateData(id, { text });
           }
         }}
-        placeholder="Título ou teoria..."
+        placeholder="ETIQUETA / TÍTULO..."
         style={{ color, fontSize: `${fontSize}px` }}
-        className="nodrag nowheel bg-transparent font-typewriter leading-tight resize both min-w-[160px] focus:outline-none placeholder:text-[#9c866a]/50"
+        className="nodrag nowheel bg-transparent font-typewriter leading-snug resize both min-w-[150px] focus:outline-none placeholder:text-[#8c7a64]"
       />
     </div>
   );
@@ -423,10 +431,10 @@ export const GroupNode: React.FC<NodeProps> = ({ id, data, selected }) => {
       />
       <FourWayHandles />
 
-      {/* Etiqueta de pasta no topo esquerdo */}
+      {/* Etiqueta de pasta datilografada no topo esquerdo */}
       <div
         style={{ borderColor: theme.border }}
-        className="inline-flex items-center gap-2 px-3 py-1 -mt-4 ml-3 rounded-t bg-[#1c140e] border border-b-0 shadow"
+        className="inline-flex items-center gap-2 px-3 py-1 -mt-4 ml-3 rounded-t-[2px] paper-label-strip border border-b-0"
       >
         <input
           type="text"
@@ -437,10 +445,10 @@ export const GroupNode: React.FC<NodeProps> = ({ id, data, selected }) => {
               actions?.onUpdateData(id, { title });
             }
           }}
-          className="nodrag bg-transparent font-typewriter text-xs uppercase tracking-widest text-[#f3e8d2] focus:outline-none w-44"
+          className="nodrag bg-transparent font-typewriter text-xs uppercase tracking-widest text-[#1c1713] focus:outline-none w-44"
         />
         {selected && (
-          <div className="nodrag flex items-center gap-1 pl-1 border-l border-[#4a3525]">
+          <div className="nodrag flex items-center gap-1 pl-1.5 border-l border-[#b8a27c]">
             {GROUP_COLORS.map((g) => (
               <button
                 key={g.id}
@@ -448,7 +456,7 @@ export const GroupNode: React.FC<NodeProps> = ({ id, data, selected }) => {
                 onClick={() => actions?.onUpdateData(id, { colorId: g.id })}
                 style={{ backgroundColor: g.border }}
                 className={`w-3.5 h-3.5 rounded-full border cursor-pointer ${
-                  g.id === colorId ? 'border-white scale-110' : 'border-black/40'
+                  g.id === colorId ? 'border-[#1c1713] scale-115' : 'border-black/30'
                 }`}
                 title={g.label}
               />
@@ -456,7 +464,7 @@ export const GroupNode: React.FC<NodeProps> = ({ id, data, selected }) => {
             <button
               type="button"
               onClick={() => actions?.onDeleteNode(id)}
-              className="ml-1 p-0.5 text-[#e3a3a3] hover:text-white cursor-pointer"
+              className="ml-1 p-0.5 text-[#9e1919] hover:text-[#6b0f0f] cursor-pointer"
               title="Remover agrupamento"
             >
               <Trash2 className="w-3.5 h-3.5" />

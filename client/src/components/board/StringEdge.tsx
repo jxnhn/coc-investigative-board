@@ -18,7 +18,7 @@ export const StringEdge: React.FC<EdgeProps> = ({
   data,
   selected,
 }) => {
-  const color = typeof data?.color === 'string' ? data.color : '#a62121';
+  const color = typeof data?.color === 'string' ? data.color : '#b81c1c';
   const lineStyle = (data?.lineStyle as LineStyle) || 'solid';
   const label = typeof data?.label === 'string' ? data.label : '';
 
@@ -29,7 +29,7 @@ export const StringEdge: React.FC<EdgeProps> = ({
     targetX,
     targetY,
     targetPosition,
-    curvature: 0.22,
+    curvature: 0.16,
   });
 
   const strokeDasharray =
@@ -37,14 +37,14 @@ export const StringEdge: React.FC<EdgeProps> = ({
 
   return (
     <>
-      {/* Sombra sutil do fio sobre a cortiça */}
+      {/* Sombra projetada do fio vermelho sobre a cortiça */}
       <path
         d={edgePath}
         fill="none"
-        stroke="rgba(0, 0, 0, 0.48)"
-        strokeWidth={selected ? 5 : 3.5}
+        stroke="rgba(34, 14, 3, 0.5)"
+        strokeWidth={selected ? 5.5 : 4}
         strokeDasharray={strokeDasharray}
-        transform="translate(0, 3)"
+        transform="translate(2, 5)"
         className="pointer-events-none"
       />
       <BaseEdge
@@ -52,7 +52,7 @@ export const StringEdge: React.FC<EdgeProps> = ({
         path={edgePath}
         style={{
           stroke: color,
-          strokeWidth: selected ? 3.5 : 2.5,
+          strokeWidth: selected ? 4 : 3,
           strokeDasharray,
           strokeLinecap: 'round',
         }}
@@ -65,8 +65,8 @@ export const StringEdge: React.FC<EdgeProps> = ({
               transform: `translate(-50%, -50%) translate(${labelX}px,${labelY}px)`,
               pointerEvents: 'all',
             }}
-            className={`px-2 py-0.5 rounded-xs bg-[#f3e8d2] border text-[11px] font-typewriter text-[#1f1812] shadow-md ${
-              selected ? 'border-[#8f1d1d] ring-1 ring-[#b89352]' : 'border-[#a68f68]'
+            className={`paper-label-strip px-2.5 py-0.5 rounded-[1px] text-[11px] font-typewriter uppercase tracking-wider ${
+              selected ? 'ring-2 ring-[#b81c1c]' : ''
             }`}
           >
             {label}
