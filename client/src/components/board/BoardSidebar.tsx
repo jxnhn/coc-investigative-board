@@ -126,40 +126,40 @@ export const BoardSidebar: React.FC<BoardSidebarProps> = ({
 
           {activeTool === 'freeText' && (
             <>
-              <p className="font-typewriter text-[10px] uppercase tracking-wider text-[#b89352]">
-                Cor e Tamanho do Texto
+              <p className="font-typewriter text-[10px] uppercase tracking-wider text-[#d4a656]">
+                Tinta e Tamanho
               </p>
               <div className="flex flex-wrap gap-2">
-                {['#f3e8d2', '#d97777', '#d8b46a', '#9fc4a4', '#9ab8d4'].map((hex) => (
+                {['#1a1512', '#9e1919', '#1e466b', '#225233', '#5c3818'].map((hex) => (
                   <button
                     key={hex}
                     type="button"
                     onClick={() => onChangeSettings({ textColor: hex })}
                     style={{ backgroundColor: hex }}
                     className={`w-5 h-5 rounded-full border-2 cursor-pointer ${
-                      settings.textColor === hex ? 'border-white scale-110' : 'border-black/40'
+                      settings.textColor === hex ? 'border-[#f5efe0] scale-110' : 'border-white/30'
                     }`}
                   />
                 ))}
               </div>
               <div className="grid grid-cols-4 gap-1">
-                {[16, 22, 30, 40].map((size) => (
+                {[14, 20, 26, 34].map((size) => (
                   <button
                     key={size}
                     type="button"
                     onClick={() => onChangeSettings({ textSize: size })}
                     className={`py-1 rounded text-[10px] font-typewriter border cursor-pointer ${
                       settings.textSize === size
-                        ? 'bg-[#8f1d1d] border-[#c44747] text-[#f3e8d2]'
-                        : 'bg-[#17100c] border-[#453123] text-[#cbb89d]'
+                        ? 'bg-[#a81c1c] border-[#d64545] text-[#f5efe0]'
+                        : 'bg-[#24170e] border-[#6b492c] text-[#e8dcc2]'
                     }`}
                   >
                     {size}
                   </button>
                 ))}
               </div>
-              <p className="text-[11px] text-[#a99275]">
-                Clique no quadro para inserir o texto.
+              <p className="text-[11px] text-[#cbb894]">
+                Clique no quadro para colar a etiqueta de texto.
               </p>
             </>
           )}

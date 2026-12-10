@@ -154,8 +154,8 @@ const BoardInner: React.FC<InvestigationBoardProps> = ({
     pinColor: PIN_COLORS[0].hex,
     stringColor: STRING_COLORS[0].hex,
     lineStyle: 'solid',
-    textColor: '#f3e8d2',
-    textSize: 22,
+    textColor: '#1a1512',
+    textSize: 20,
     groupColorId: 'brass',
   });
 

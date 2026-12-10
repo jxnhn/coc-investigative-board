@@ -279,7 +279,7 @@ export const KeeperPanel: React.FC<KeeperPanelProps> = ({ user, onOpenBoard, onL
   }
 
   return (
-    <div className="min-h-screen w-full bg-[#16100c] text-[#ece0ca] flex flex-col">
+    <div className="min-h-screen w-full bg-[#24170e] text-[#f2e6cf] flex flex-col">
       {/* Cabeçalho do Painel do Mestre */}
       <header className="wood-panel border-b px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
