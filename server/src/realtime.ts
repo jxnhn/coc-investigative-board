@@ -25,6 +25,23 @@ interface PresenceEntry {
 
 const onlineUsers = new Map<string, PresenceEntry>();
 
+const CURSOR_PALETTE = [
+  '#b81c1c', // vermelho
+  '#1e4d73', // azul marinho
+  '#235c3a', // verde escuro
+  '#6e2c6b', // vinho/roxo
+  '#1b636b', // petróleo
+  '#241e1a', // carvão
+];
+
+function colorForUser(userId: string): string {
+  let hash = 0;
+  for (let i = 0; i < userId.length; i += 1) {
+    hash = (hash * 31 + userId.charCodeAt(i)) >>> 0;
+  }
+  return CURSOR_PALETTE[hash % CURSOR_PALETTE.length];
+}
+
 function broadcastPresence(io: Server): void {
   const users = Array.from(onlineUsers.values()).map(({ userId, name, role }) => ({
     userId,
@@ -217,7 +234,27 @@ export function initRealtime(httpServer: HttpServer): Server {
       }
     });
 
+    // Cursores colaborativos em tempo real (coordenadas do canvas)
+    const cursorColor = colorForUser(user.id);
+    socket.on('cursor:move', (payload: { x?: number; y?: number }) => {
+      if (typeof payload?.x !== 'number' || typeof payload?.y !== 'number') return;
+      socket.to('board').emit('cursor:moved', {
+        socketId: socket.id,
+        userId: user.id,
+        name: user.name,
+        role: user.role,
+        color: cursorColor,
+        x: payload.x,
+        y: payload.y,
+      });
+    });
+
+    socket.on('cursor:leave', () => {
+      socket.to('board').emit('cursor:left', { socketId: socket.id });
+    });
+
     socket.on('disconnect', () => {
+      socket.to('board').emit('cursor:left', { socketId: socket.id });
       const entry = onlineUsers.get(user.id);
       if (entry) {
         entry.socketCount -= 1;

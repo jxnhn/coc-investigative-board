@@ -30,6 +30,7 @@ import { DossierViewerModal } from '../drawer/DossierViewerModal';
 import { EvidenceDrawer } from '../drawer/EvidenceDrawer';
 import { boardNodeTypes, type BoardNodeActions } from './BoardNodes';
 import { BoardSidebar, type ActiveTool, type ToolSettings } from './BoardSidebar';
+import { RemoteCursors, type RemoteCursor } from './RemoteCursors';
 import { boardEdgeTypes } from './StringEdge';
 
 interface InvestigationBoardProps {
@@ -146,6 +147,7 @@ const BoardInner: React.FC<InvestigationBoardProps> = ({
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
   const [evidences, setEvidences] = useState<PublicEvidence[]>([]);
   const [onlineUsers, setOnlineUsers] = useState<OnlineUser[]>([]);
+  const [remoteCursors, setRemoteCursors] = useState<Record<string, RemoteCursor>>({});
   const [loading, setLoading] = useState(true);
 
   const [activeTool, setActiveTool] = useState<ActiveTool>('select');
@@ -167,6 +169,7 @@ const BoardInner: React.FC<InvestigationBoardProps> = ({
   const [toast, setToast] = useState<string | null>(null);
 
   const lastDragEmitRef = useRef<number>(0);
+  const lastCursorEmitRef = useRef<number>(0);
   const evidencesRef = useRef<PublicEvidence[]>([]);
   evidencesRef.current = evidences;
 
@@ -479,6 +482,22 @@ const BoardInner: React.FC<InvestigationBoardProps> = ({
       setOnlineUsers(users);
     };
 
+    const onCursorMoved = (payload: Omit<RemoteCursor, 'lastSeen'>) => {
+      setRemoteCursors((prev) => ({
+        ...prev,
+        [payload.socketId]: { ...payload, lastSeen: Date.now() },
+      }));
+    };
+
+    const onCursorLeft = ({ socketId }: { socketId: string }) => {
+      setRemoteCursors((prev) => {
+        if (!(socketId in prev)) return prev;
+        const next = { ...prev };
+        delete next[socketId];
+        return next;
+      });
+    };
+
     socket.on('board:title:updated', onTitleUpdated);
     socket.on('board:node:created', onNodeCreated);
     socket.on('board:node:dragged', onNodeDragged);
@@ -492,8 +511,25 @@ const BoardInner: React.FC<InvestigationBoardProps> = ({
     socket.on('evidence:updated', onEvidenceUpdated);
     socket.on('evidence:hidden', onEvidenceHidden);
     socket.on('presence:update', onPresenceUpdate);
+    socket.on('cursor:moved', onCursorMoved);
+    socket.on('cursor:left', onCursorLeft);
+
+    const pruneInterval = window.setInterval(() => {
+      const cutoff = Date.now() - 12000;
+      setRemoteCursors((prev) => {
+        let changed = false;
+        const next: Record<string, RemoteCursor> = {};
+        for (const [key, c] of Object.entries(prev)) {
+          if (c.lastSeen >= cutoff) next[key] = c;
+          else changed = true;
+        }
+        return changed ? next : prev;
+      });
+    }, 4000);
 
     return () => {
+      window.clearInterval(pruneInterval);
+      socket.emit('cursor:leave');
       socket.off('board:title:updated', onTitleUpdated);
       socket.off('board:node:created', onNodeCreated);
       socket.off('board:node:dragged', onNodeDragged);
@@ -507,6 +543,8 @@ const BoardInner: React.FC<InvestigationBoardProps> = ({
       socket.off('evidence:updated', onEvidenceUpdated);
       socket.off('evidence:hidden', onEvidenceHidden);
       socket.off('presence:update', onPresenceUpdate);
+      socket.off('cursor:moved', onCursorMoved);
+      socket.off('cursor:left', onCursorLeft);
     };
   }, [dtoToFlowNode, setNodes, setEdges, showToast]);
 
@@ -1016,7 +1054,19 @@ const BoardInner: React.FC<InvestigationBoardProps> = ({
       )}
 
       {/* Canvas Principal do Quadro Investigativo */}
-      <div className="w-full h-full pt-14">
+      <div
+        className="w-full h-full pt-14"
+        onMouseMove={(e) => {
+          const now = Date.now();
+          if (now - lastCursorEmitRef.current < 35) return;
+          lastCursorEmitRef.current = now;
+          const pos = reactFlow.screenToFlowPosition({ x: e.clientX, y: e.clientY });
+          getSocket()?.emit('cursor:move', { x: pos.x, y: pos.y });
+        }}
+        onMouseLeave={() => {
+          getSocket()?.emit('cursor:leave');
+        }}
+      >
         <ReactFlow
           nodes={nodes}
           edges={edges}
@@ -1038,7 +1088,9 @@ const BoardInner: React.FC<InvestigationBoardProps> = ({
           maxZoom={2.2}
           fitView={nodes.length > 0}
           className={activeTool !== 'select' ? '!cursor-crosshair' : ''}
-        />
+        >
+          <RemoteCursors cursors={Object.values(remoteCursors)} />
+        </ReactFlow>
 
         {/* Dica discreta quando o quadro ainda está vazio */}
         {!loading && nodes.length === 0 && (
