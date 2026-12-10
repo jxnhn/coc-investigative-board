@@ -837,12 +837,13 @@ const BoardInner: React.FC<InvestigationBoardProps> = ({
     <div className="relative h-screen w-screen overflow-hidden board-surface">
       {/* Barra superior discreta */}
       <header className="absolute top-0 left-0 right-0 z-30 h-14 wood-panel border-b px-5 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3 min-w-0 flex-1 max-w-md">
+        <div className="flex items-center gap-3 min-w-0">
           <div className="w-2.5 h-2.5 rounded-full bg-[#b02a2a] shadow-[0_0_8px_#b02a2a] shrink-0" />
-          <div className="group relative flex items-center gap-1.5 min-w-0 flex-1">
+          <div className="group inline-flex items-center gap-[5px] min-w-0 max-w-md">
             <input
               type="text"
               maxLength={80}
+              size={Math.max(1, titleDraft.length)}
               value={titleDraft}
               aria-label="Nome do quadro"
               title="Clique para alterar o nome do quadro"
@@ -870,9 +871,9 @@ const BoardInner: React.FC<InvestigationBoardProps> = ({
                   (e.target as HTMLInputElement).blur();
                 }
               }}
-              className="w-full font-display text-lg font-bold text-[#f3e8d2] bg-transparent hover:bg-[#2c1f16]/70 focus:bg-[#140e0a] border border-transparent hover:border-[#4a3525] focus:border-[#b89352] rounded px-2 py-1 focus:outline-none transition-colors truncate"
+              className="max-w-full font-display text-lg font-bold text-[#f3e8d2] bg-transparent hover:bg-[#2c1f16]/70 focus:bg-[#140e0a] border border-transparent hover:border-[#4a3525] focus:border-[#b89352] rounded px-1.5 py-0.5 focus:outline-none transition-colors"
             />
-            <Pencil className="w-3.5 h-3.5 text-[#b89352] opacity-40 group-hover:opacity-100 pointer-events-none shrink-0" />
+            <Pencil className="w-3.5 h-3.5 text-[#b89352] opacity-0 group-hover:opacity-100 group-focus-within:opacity-0 transition-opacity pointer-events-none shrink-0" />
           </div>
         </div>
 
