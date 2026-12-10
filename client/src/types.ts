@@ -94,7 +94,7 @@ export const CATEGORY_LABELS: Record<EvidenceCategory, string> = {
   document: 'Documento',
   letter: 'Carta',
   newspaper: 'Recorte de Jornal',
-  report: 'Relatório Policial',
+  report: 'Relatório',
   object: 'Objeto / Local',
   other: 'Outro Material',
 };

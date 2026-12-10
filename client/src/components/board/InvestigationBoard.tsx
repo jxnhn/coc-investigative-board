@@ -12,7 +12,7 @@ import {
   type Node,
   type OnNodeDrag,
 } from '@xyflow/react';
-import { Lock, LogOut, Trash2, Users, X } from 'lucide-react';
+import { Lock, LogOut, Pencil, Trash2, Users, X } from 'lucide-react';
 import { api } from '../../api';
 import { getSocket } from '../../socket';
 import {
@@ -21,6 +21,7 @@ import {
   type AuthUser,
   type BoardEdgeDTO,
   type BoardNodeDTO,
+  type BoardNodeType,
   type LineStyle,
   type OnlineUser,
   type PublicEvidence,
@@ -35,6 +36,85 @@ interface InvestigationBoardProps {
   user: AuthUser;
   onOpenKeeperPanel?: () => void;
   onLogout: () => void;
+}
+
+interface NodeSnapshot {
+  id: string;
+  type: BoardNodeType;
+  position: { x: number; y: number };
+  width: number | null;
+  height: number | null;
+  parentId: string | null;
+  zIndex: number;
+  evidenceId: string | null;
+  data: Record<string, unknown>;
+}
+
+interface EdgeSnapshot {
+  id: string;
+  source: string;
+  target: string;
+  sourceHandle: string | null;
+  targetHandle: string | null;
+  color: string;
+  lineStyle: LineStyle;
+  label: string;
+}
+
+type UndoAction =
+  | { kind: 'create_nodes'; nodeIds: string[] }
+  | { kind: 'delete_nodes'; nodes: NodeSnapshot[]; edges: EdgeSnapshot[] }
+  | { kind: 'move_nodes'; previous: Array<{ id: string; position: { x: number; y: number }; parentId: string | null }> }
+  | { kind: 'update_node_data'; id: string; previousData: Record<string, unknown> }
+  | { kind: 'create_edge'; edgeId: string }
+  | { kind: 'delete_edge'; edge: EdgeSnapshot };
+
+function extractNodeData(node: Node): Record<string, unknown> {
+  const { actions: _actions, evidence: _evidence, evidenceId: _evId, ...clean } = (node.data ?? {}) as Record<
+    string,
+    unknown
+  >;
+  return clean;
+}
+
+function snapshotFromNode(node: Node): NodeSnapshot {
+  const width =
+    typeof node.style?.width === 'number'
+      ? node.style.width
+      : typeof node.measured?.width === 'number' && node.type !== 'evidence' && node.type !== 'pin'
+        ? node.measured.width
+        : null;
+  const height =
+    typeof node.style?.height === 'number'
+      ? node.style.height
+      : typeof node.measured?.height === 'number' && node.type !== 'evidence' && node.type !== 'pin'
+        ? node.measured.height
+        : null;
+
+  return {
+    id: node.id,
+    type: (node.type as BoardNodeType) || 'stickyNote',
+    position: { x: node.position.x, y: node.position.y },
+    width,
+    height,
+    parentId: node.parentId ?? null,
+    zIndex: typeof node.zIndex === 'number' ? node.zIndex : 10,
+    evidenceId: typeof node.data?.evidenceId === 'string' ? node.data.evidenceId : null,
+    data: extractNodeData(node),
+  };
+}
+
+function snapshotFromEdge(edge: Edge): EdgeSnapshot {
+  return {
+    id: edge.id,
+    source: edge.source,
+    target: edge.target,
+    sourceHandle: edge.sourceHandle ?? null,
+    targetHandle: edge.targetHandle ?? null,
+    color: typeof edge.data?.color === 'string' ? edge.data.color : '#a62121',
+    lineStyle: (edge.data?.lineStyle as LineStyle) || 'solid',
+    label: typeof edge.data?.label === 'string' ? edge.data.label : '',
+  };
 }
 
 function dtoToFlowEdge(dto: BoardEdgeDTO): Edge {
@@ -59,6 +139,9 @@ const BoardInner: React.FC<InvestigationBoardProps> = ({
   onLogout,
 }) => {
   const reactFlow = useReactFlow();
+  const [boardTitle, setBoardTitle] = useState('Quadro de Investigação');
+  const [titleDraft, setTitleDraft] = useState('Quadro de Investigação');
+  const isEditingTitleRef = useRef(false);
   const [nodes, setNodes, onNodesChange] = useNodesState<Node>([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
   const [evidences, setEvidences] = useState<PublicEvidence[]>([]);
@@ -87,21 +170,47 @@ const BoardInner: React.FC<InvestigationBoardProps> = ({
   const evidencesRef = useRef<PublicEvidence[]>([]);
   evidencesRef.current = evidences;
 
+  const nodesRef = useRef<Node[]>([]);
+  nodesRef.current = nodes;
+
+  const edgesRef = useRef<Edge[]>([]);
+  edgesRef.current = edges;
+
+  const clipboardRef = useRef<NodeSnapshot[]>([]);
+  const pasteCountRef = useRef<number>(0);
+  const undoStackRef = useRef<UndoAction[]>([]);
+  const dragStartPositionsRef = useRef<
+    Array<{ id: string; position: { x: number; y: number }; parentId: string | null }>
+  >([]);
+  const autoSelectNodeIdRef = useRef<string | null>(null);
+
+  const pushUndo = useCallback((action: UndoAction) => {
+    undoStackRef.current = [...undoStackRef.current.slice(-49), action];
+  }, []);
+
   const showToast = useCallback((msg: string) => {
     setToast(msg);
     window.setTimeout(() => {
       setToast((curr) => (curr === msg ? null : curr));
-    }, 3500);
+    }, 3000);
   }, []);
 
   const handleUpdateNodeData = useCallback(
     (nodeId: string, patchData: Record<string, unknown>) => {
+      const existing = nodesRef.current.find((n) => n.id === nodeId);
+      if (existing) {
+        pushUndo({
+          kind: 'update_node_data',
+          id: nodeId,
+          previousData: extractNodeData(existing),
+        });
+      }
       setNodes((nds) =>
         nds.map((n) => (n.id === nodeId ? { ...n, data: { ...n.data, ...patchData } } : n))
       );
       getSocket()?.emit('board:node:update', { id: nodeId, patch: { data: patchData } });
     },
-    [setNodes]
+    [pushUndo, setNodes]
   );
 
   const handleResizeEnd = useCallback(
@@ -114,13 +223,59 @@ const BoardInner: React.FC<InvestigationBoardProps> = ({
     []
   );
 
+  const deleteNodesByIds = useCallback(
+    (ids: string[], recordUndo = true) => {
+      if (ids.length === 0) return;
+      const idSet = new Set(ids);
+      const removedNodes = nodesRef.current.filter((n) => idSet.has(n.id)).map(snapshotFromNode);
+      const removedEdges = edgesRef.current
+        .filter((e) => idSet.has(e.source) || idSet.has(e.target))
+        .map(snapshotFromEdge);
+
+      if (recordUndo && removedNodes.length > 0) {
+        pushUndo({ kind: 'delete_nodes', nodes: removedNodes, edges: removedEdges });
+      }
+
+      setNodes((nds) => nds.filter((n) => !idSet.has(n.id)));
+      setEdges((eds) => eds.filter((e) => !idSet.has(e.source) && !idSet.has(e.target)));
+
+      const socket = getSocket();
+      for (const id of ids) {
+        socket?.emit('board:node:delete', { id });
+      }
+    },
+    [pushUndo, setNodes, setEdges]
+  );
+
   const handleDeleteNode = useCallback(
     (nodeId: string) => {
-      setNodes((nds) => nds.filter((n) => n.id !== nodeId));
-      setEdges((eds) => eds.filter((e) => e.source !== nodeId && e.target !== nodeId));
-      getSocket()?.emit('board:node:delete', { id: nodeId });
+      deleteNodesByIds([nodeId], true);
     },
-    [setNodes, setEdges]
+    [deleteNodesByIds]
+  );
+
+  const handleDuplicateNode = useCallback(
+    (nodeId: string) => {
+      const target = nodesRef.current.find((n) => n.id === nodeId);
+      const socket = getSocket();
+      if (!target || !socket) return;
+
+      const snap = snapshotFromNode(target);
+      const newId = crypto.randomUUID();
+      socket.emit('board:node:create', {
+        id: newId,
+        type: snap.type,
+        position: { x: snap.position.x + 36, y: snap.position.y + 36 },
+        width: snap.width,
+        height: snap.height,
+        parentId: snap.parentId,
+        zIndex: snap.zIndex,
+        evidenceId: snap.evidenceId,
+        data: snap.data,
+      });
+      pushUndo({ kind: 'create_nodes', nodeIds: [newId] });
+    },
+    [pushUndo]
   );
 
   const handleInspectEvidence = useCallback((evidenceId: string) => {
@@ -135,9 +290,10 @@ const BoardInner: React.FC<InvestigationBoardProps> = ({
       onUpdateData: handleUpdateNodeData,
       onResizeEnd: handleResizeEnd,
       onDeleteNode: handleDeleteNode,
+      onDuplicateNode: handleDuplicateNode,
       onInspectEvidence: handleInspectEvidence,
     }),
-    [handleUpdateNodeData, handleResizeEnd, handleDeleteNode, handleInspectEvidence]
+    [handleUpdateNodeData, handleResizeEnd, handleDeleteNode, handleDuplicateNode, handleInspectEvidence]
   );
 
   const dtoToFlowNode = useCallback(
@@ -177,6 +333,9 @@ const BoardInner: React.FC<InvestigationBoardProps> = ({
       try {
         const [evRes, boardRes] = await Promise.all([api.listPublicEvidences(), api.getBoard()]);
         if (cancelled) return;
+        const loadedTitle = boardRes.title || 'Quadro de Investigação';
+        setBoardTitle(loadedTitle);
+        setTitleDraft(loadedTitle);
         setEvidences(evRes.evidences);
         setNodes(boardRes.nodes.map((n) => dtoToFlowNode(n, evRes.evidences)));
         setEdges(boardRes.edges.map(dtoToFlowEdge));
@@ -210,10 +369,21 @@ const BoardInner: React.FC<InvestigationBoardProps> = ({
     const socket = getSocket();
     if (!socket) return;
 
+    const onTitleUpdated = ({ title }: { title: string }) => {
+      setBoardTitle(title);
+      if (!isEditingTitleRef.current) {
+        setTitleDraft(title);
+      }
+    };
+
     const onNodeCreated = (dto: BoardNodeDTO) => {
+      const shouldSelect = autoSelectNodeIdRef.current === dto.id;
+      if (shouldSelect) autoSelectNodeIdRef.current = null;
       setNodes((nds) => {
         if (nds.some((n) => n.id === dto.id)) return nds;
-        return [...nds, dtoToFlowNode(dto, evidencesRef.current)];
+        const baseNodes = shouldSelect ? nds.map((n) => ({ ...n, selected: false })) : nds;
+        const created = dtoToFlowNode(dto, evidencesRef.current);
+        return [...baseNodes, shouldSelect ? { ...created, selected: true } : created];
       });
     };
 
@@ -309,6 +479,7 @@ const BoardInner: React.FC<InvestigationBoardProps> = ({
       setOnlineUsers(users);
     };
 
+    socket.on('board:title:updated', onTitleUpdated);
     socket.on('board:node:created', onNodeCreated);
     socket.on('board:node:dragged', onNodeDragged);
     socket.on('board:nodes:moved', onNodesMoved);
@@ -323,6 +494,7 @@ const BoardInner: React.FC<InvestigationBoardProps> = ({
     socket.on('presence:update', onPresenceUpdate);
 
     return () => {
+      socket.off('board:title:updated', onTitleUpdated);
       socket.off('board:node:created', onNodeCreated);
       socket.off('board:node:dragged', onNodeDragged);
       socket.off('board:nodes:moved', onNodesMoved);
@@ -338,11 +510,147 @@ const BoardInner: React.FC<InvestigationBoardProps> = ({
     };
   }, [dtoToFlowNode, setNodes, setEdges, showToast]);
 
+  // Atalhos de teclado: Delete / Backspace, Ctrl+C, Ctrl+V, Ctrl+Z
+  const handleUndo = useCallback(() => {
+    const action = undoStackRef.current.pop();
+    const socket = getSocket();
+    if (!action || !socket) return;
+
+    if (action.kind === 'create_nodes') {
+      deleteNodesByIds(action.nodeIds, false);
+    } else if (action.kind === 'delete_nodes') {
+      for (const n of action.nodes) {
+        socket.emit('board:node:create', n);
+      }
+      // Recria as conexões que pertenciam aos nós restaurados
+      window.setTimeout(() => {
+        for (const e of action.edges) {
+          socket.emit('board:edge:create', e);
+        }
+      }, 120);
+    } else if (action.kind === 'move_nodes') {
+      const posMap = new Map(action.previous.map((p) => [p.id, p]));
+      setNodes((nds) =>
+        nds.map((n) => {
+          const prev = posMap.get(n.id);
+          return prev ? { ...n, position: prev.position, parentId: prev.parentId ?? undefined } : n;
+        })
+      );
+      socket.emit('board:node:move', { moves: action.previous });
+    } else if (action.kind === 'update_node_data') {
+      setNodes((nds) =>
+        nds.map((n) =>
+          n.id === action.id ? { ...n, data: { ...n.data, ...action.previousData } } : n
+        )
+      );
+      socket.emit('board:node:update', { id: action.id, patch: { data: action.previousData } });
+    } else if (action.kind === 'create_edge') {
+      setEdges((eds) => eds.filter((e) => e.id !== action.edgeId));
+      socket.emit('board:edge:delete', { id: action.edgeId });
+    } else if (action.kind === 'delete_edge') {
+      socket.emit('board:edge:create', action.edge);
+    }
+  }, [deleteNodesByIds, setNodes, setEdges]);
+
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (dossierState) return;
+      const target = e.target as HTMLElement | null;
+      const isEditingText =
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.isContentEditable);
+      if (isEditingText) return;
+
+      const isMod = e.ctrlKey || e.metaKey;
+
+      // Delete / Backspace
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        const selectedNodes = nodesRef.current.filter((n) => n.selected);
+        if (selectedNodes.length > 0) {
+          e.preventDefault();
+          deleteNodesByIds(
+            selectedNodes.map((n) => n.id),
+            true
+          );
+          return;
+        }
+        if (selectedEdgeId) {
+          e.preventDefault();
+          const edge = edgesRef.current.find((ed) => ed.id === selectedEdgeId);
+          if (edge) {
+            pushUndo({ kind: 'delete_edge', edge: snapshotFromEdge(edge) });
+          }
+          setEdges((eds) => eds.filter((ed) => ed.id !== selectedEdgeId));
+          setSelectedEdgeId(null);
+          getSocket()?.emit('board:edge:delete', { id: selectedEdgeId });
+          return;
+        }
+      }
+
+      // Ctrl+C
+      if (isMod && e.key.toLowerCase() === 'c') {
+        const selectedNodes = nodesRef.current.filter((n) => n.selected);
+        if (selectedNodes.length > 0) {
+          e.preventDefault();
+          clipboardRef.current = selectedNodes.map(snapshotFromNode);
+          pasteCountRef.current = 0;
+          showToast(
+            selectedNodes.length === 1
+              ? 'Elemento copiado.'
+              : `${selectedNodes.length} elementos copiados.`
+          );
+        }
+        return;
+      }
+
+      // Ctrl+V
+      if (isMod && e.key.toLowerCase() === 'v') {
+        const items = clipboardRef.current;
+        const socket = getSocket();
+        if (items.length > 0 && socket) {
+          e.preventDefault();
+          pasteCountRef.current += 1;
+          const offset = 36 * pasteCountRef.current;
+          const newIds: string[] = [];
+
+          for (const item of items) {
+            const newId = crypto.randomUUID();
+            newIds.push(newId);
+            socket.emit('board:node:create', {
+              id: newId,
+              type: item.type,
+              position: { x: item.position.x + offset, y: item.position.y + offset },
+              width: item.width,
+              height: item.height,
+              parentId: item.parentId,
+              zIndex: item.zIndex,
+              evidenceId: item.evidenceId,
+              data: item.data,
+            });
+          }
+          pushUndo({ kind: 'create_nodes', nodeIds: newIds });
+        }
+        return;
+      }
+
+      // Ctrl+Z
+      if (isMod && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+        e.preventDefault();
+        handleUndo();
+      }
+    }
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [dossierState, selectedEdgeId, deleteNodesByIds, pushUndo, showToast, handleUndo, setEdges]);
+
   // Clique no fundo do quadro para criar elementos quando uma ferramenta estiver ativa
   const handlePaneClick = useCallback(
     (event: React.MouseEvent) => {
       setSelectedEdgeId(null);
-      if (activeTool === 'select' || activeTool === 'connect') return;
+      if (activeTool === 'select') return;
 
       const position = reactFlow.screenToFlowPosition({
         x: event.clientX,
@@ -352,17 +660,22 @@ const BoardInner: React.FC<InvestigationBoardProps> = ({
       const socket = getSocket();
       if (!socket) return;
 
+      const id = crypto.randomUUID();
+
       if (activeTool === 'stickyNote') {
+        autoSelectNodeIdRef.current = id;
         socket.emit('board:node:create', {
+          id,
           type: 'stickyNote',
           position,
           width: 210,
           height: 170,
           zIndex: 15,
-          data: { text: '', colorId: toolSettings.stickyColorId },
+          data: { text: '', colorId: 'parchment' },
         });
       } else if (activeTool === 'pin') {
         socket.emit('board:node:create', {
+          id,
           type: 'pin',
           position,
           zIndex: 20,
@@ -370,6 +683,7 @@ const BoardInner: React.FC<InvestigationBoardProps> = ({
         });
       } else if (activeTool === 'freeText') {
         socket.emit('board:node:create', {
+          id,
           type: 'freeText',
           position,
           zIndex: 18,
@@ -381,6 +695,7 @@ const BoardInner: React.FC<InvestigationBoardProps> = ({
         });
       } else if (activeTool === 'group') {
         socket.emit('board:node:create', {
+          id,
           type: 'group',
           position,
           width: 420,
@@ -393,16 +708,19 @@ const BoardInner: React.FC<InvestigationBoardProps> = ({
         });
       }
 
+      pushUndo({ kind: 'create_nodes', nodeIds: [id] });
       setActiveTool('select');
     },
-    [activeTool, reactFlow, toolSettings]
+    [activeTool, reactFlow, toolSettings, pushUndo]
   );
 
   // Criar conexão (barbante) entre dois elementos
   const handleConnect = useCallback(
     (connection: Connection) => {
       if (!connection.source || !connection.target) return;
+      const edgeId = crypto.randomUUID();
       getSocket()?.emit('board:edge:create', {
+        id: edgeId,
         source: connection.source,
         target: connection.target,
         sourceHandle: connection.sourceHandle ?? null,
@@ -411,11 +729,20 @@ const BoardInner: React.FC<InvestigationBoardProps> = ({
         lineStyle: toolSettings.lineStyle,
         label: '',
       });
+      pushUndo({ kind: 'create_edge', edgeId });
     },
-    [toolSettings.stringColor, toolSettings.lineStyle]
+    [toolSettings.stringColor, toolSettings.lineStyle, pushUndo]
   );
 
   // Sincronização em tempo real durante e ao final do arraste
+  const handleNodeDragStart: OnNodeDrag = useCallback((_event, _node, draggedNodes) => {
+    dragStartPositionsRef.current = draggedNodes.map((n) => ({
+      id: n.id,
+      position: { x: n.position.x, y: n.position.y },
+      parentId: n.parentId ?? null,
+    }));
+  }, []);
+
   const handleNodeDrag: OnNodeDrag = useCallback((_event, _node, draggedNodes) => {
     const now = Date.now();
     if (now - lastDragEmitRef.current < 45) return;
@@ -425,15 +752,22 @@ const BoardInner: React.FC<InvestigationBoardProps> = ({
     });
   }, []);
 
-  const handleNodeDragStop: OnNodeDrag = useCallback((_event, _node, draggedNodes) => {
-    getSocket()?.emit('board:node:move', {
-      moves: draggedNodes.map((n) => ({
-        id: n.id,
-        position: n.position,
-        parentId: n.parentId ?? null,
-      })),
-    });
-  }, []);
+  const handleNodeDragStop: OnNodeDrag = useCallback(
+    (_event, _node, draggedNodes) => {
+      if (dragStartPositionsRef.current.length > 0) {
+        pushUndo({ kind: 'move_nodes', previous: dragStartPositionsRef.current });
+        dragStartPositionsRef.current = [];
+      }
+      getSocket()?.emit('board:node:move', {
+        moves: draggedNodes.map((n) => ({
+          id: n.id,
+          position: n.position,
+          parentId: n.parentId ?? null,
+        })),
+      });
+    },
+    [pushUndo]
+  );
 
   const handleMarkEvidenceRead = useCallback((evidenceId: string) => {
     setEvidences((prev) =>
@@ -449,17 +783,20 @@ const BoardInner: React.FC<InvestigationBoardProps> = ({
         y: window.innerHeight / 2 + (Math.random() - 0.5) * 100,
       });
       const subtleRotation = Number(((Math.random() - 0.5) * 4).toFixed(1));
+      const id = crypto.randomUUID();
 
       getSocket()?.emit('board:node:create', {
+        id,
         type: 'evidence',
         position: center,
         zIndex: 12,
         evidenceId: evidence.id,
         data: { rotation: subtleRotation },
       });
+      pushUndo({ kind: 'create_nodes', nodeIds: [id] });
       showToast(`"${evidence.title}" fixada no quadro colaborativo.`);
     },
-    [reactFlow, showToast]
+    [reactFlow, pushUndo, showToast]
   );
 
   const pinnedEvidenceIds = useMemo(() => {
@@ -489,6 +826,7 @@ const BoardInner: React.FC<InvestigationBoardProps> = ({
 
   function deleteSelectedEdge() {
     if (!selectedEdge) return;
+    pushUndo({ kind: 'delete_edge', edge: snapshotFromEdge(selectedEdge) });
     const id = selectedEdge.id;
     setEdges((eds) => eds.filter((e) => e.id !== id));
     setSelectedEdgeId(null);
@@ -499,15 +837,42 @@ const BoardInner: React.FC<InvestigationBoardProps> = ({
     <div className="relative h-screen w-screen overflow-hidden board-surface">
       {/* Barra superior discreta */}
       <header className="absolute top-0 left-0 right-0 z-30 h-14 wood-panel border-b px-5 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-2.5 h-2.5 rounded-full bg-[#b02a2a] shadow-[0_0_8px_#b02a2a]" />
-          <div className="min-w-0">
-            <h1 className="font-display text-lg font-bold text-[#f3e8d2] truncate leading-none">
-              Quadro de Investigação
-            </h1>
-            <p className="font-typewriter text-[10px] uppercase tracking-[0.18em] text-[#b89352] mt-0.5">
-              Call of Cthulhu • Mural Colaborativo
-            </p>
+        <div className="flex items-center gap-3 min-w-0 flex-1 max-w-md">
+          <div className="w-2.5 h-2.5 rounded-full bg-[#b02a2a] shadow-[0_0_8px_#b02a2a] shrink-0" />
+          <div className="group relative flex items-center gap-1.5 min-w-0 flex-1">
+            <input
+              type="text"
+              maxLength={80}
+              value={titleDraft}
+              aria-label="Nome do quadro"
+              title="Clique para alterar o nome do quadro"
+              onFocus={() => {
+                isEditingTitleRef.current = true;
+              }}
+              onChange={(e) => setTitleDraft(e.target.value)}
+              onBlur={() => {
+                isEditingTitleRef.current = false;
+                const cleaned = titleDraft.trim() || 'Quadro de Investigação';
+                setBoardTitle(cleaned);
+                setTitleDraft(cleaned);
+                void api.updateBoardTitle(cleaned).catch(() => {
+                  getSocket()?.emit('board:title:update', { title: cleaned });
+                });
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  (e.target as HTMLInputElement).blur();
+                } else if (e.key === 'Escape') {
+                  e.preventDefault();
+                  isEditingTitleRef.current = false;
+                  setTitleDraft(boardTitle);
+                  (e.target as HTMLInputElement).blur();
+                }
+              }}
+              className="w-full font-display text-lg font-bold text-[#f3e8d2] bg-transparent hover:bg-[#2c1f16]/70 focus:bg-[#140e0a] border border-transparent hover:border-[#4a3525] focus:border-[#b89352] rounded px-2 py-1 focus:outline-none transition-colors truncate"
+            />
+            <Pencil className="w-3.5 h-3.5 text-[#b89352] opacity-40 group-hover:opacity-100 pointer-events-none shrink-0" />
           </div>
         </div>
 
@@ -515,12 +880,12 @@ const BoardInner: React.FC<InvestigationBoardProps> = ({
           {/* Investigadores online */}
           <div
             className="hidden md:flex items-center gap-2 px-3 py-1 rounded bg-[#140e0a]/90 border border-[#453123] text-xs text-[#cbb89d]"
-            title={onlineUsers.map((u) => `${u.name} (${u.role === 'keeper' ? 'Mestre' : 'Investigador'})`).join(', ')}
+            title={onlineUsers
+              .map((u) => `${u.name} (${u.role === 'keeper' ? 'Mestre' : 'Investigador'})`)
+              .join(', ')}
           >
             <Users className="w-3.5 h-3.5 text-[#b89352]" />
-            <span className="font-typewriter text-[11px]">
-              {onlineUsers.length} {onlineUsers.length === 1 ? 'online' : 'online'}
-            </span>
+            <span className="font-typewriter text-[11px]">{onlineUsers.length} online</span>
             <div className="flex -space-x-1.5 ml-1">
               {onlineUsers.slice(0, 5).map((u) => (
                 <span
@@ -549,9 +914,7 @@ const BoardInner: React.FC<InvestigationBoardProps> = ({
             </button>
           )}
 
-          <div className="hidden sm:block text-xs text-[#cbb89d] font-typewriter">
-            {user.name}
-          </div>
+          <div className="hidden sm:block text-xs text-[#cbb89d] font-typewriter">{user.name}</div>
 
           <button
             type="button"
@@ -564,15 +927,12 @@ const BoardInner: React.FC<InvestigationBoardProps> = ({
         </div>
       </header>
 
-      {/* Sidebar de ferramentas */}
+      {/* Sidebar compacta de ferramentas */}
       <BoardSidebar
         activeTool={activeTool}
         onSelectTool={setActiveTool}
         settings={toolSettings}
         onChangeSettings={(patch) => setToolSettings((prev) => ({ ...prev, ...patch }))}
-        onZoomIn={() => reactFlow.zoomIn({ duration: 200 })}
-        onZoomOut={() => reactFlow.zoomOut({ duration: 200 })}
-        onFitView={() => reactFlow.fitView({ padding: 0.25, duration: 300 })}
       />
 
       {/* Toast discreto de eventos em tempo real */}
@@ -663,6 +1023,7 @@ const BoardInner: React.FC<InvestigationBoardProps> = ({
           onEdgesChange={onEdgesChange}
           onConnect={handleConnect}
           onPaneClick={handlePaneClick}
+          onNodeDragStart={handleNodeDragStart}
           onNodeDrag={handleNodeDrag}
           onNodeDragStop={handleNodeDragStop}
           onEdgeClick={(_e, edge) => setSelectedEdgeId(edge.id)}
@@ -675,7 +1036,7 @@ const BoardInner: React.FC<InvestigationBoardProps> = ({
           minZoom={0.2}
           maxZoom={2.2}
           fitView={nodes.length > 0}
-          className={activeTool !== 'select' && activeTool !== 'connect' ? '!cursor-crosshair' : ''}
+          className={activeTool !== 'select' ? '!cursor-crosshair' : ''}
         />
 
         {/* Dica discreta quando o quadro ainda está vazio */}
@@ -699,9 +1060,7 @@ const BoardInner: React.FC<InvestigationBoardProps> = ({
       <EvidenceDrawer
         evidences={evidences}
         pinnedEvidenceIds={pinnedEvidenceIds}
-        onOpenDossier={(list, initialId) =>
-          setDossierState({ evidences: list, initialId })
-        }
+        onOpenDossier={(list, initialId) => setDossierState({ evidences: list, initialId })}
       />
 
       {/* Visualizador de Dossiê Físico com StPageFlip */}

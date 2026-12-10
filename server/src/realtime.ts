@@ -8,6 +8,7 @@ import {
   createBoardNode,
   deleteBoardEdge,
   deleteBoardNode,
+  setBoardTitle,
   updateBoardEdge,
   updateBoardNode,
 } from './services/boardService.js';
@@ -80,6 +81,17 @@ export function initRealtime(httpServer: HttpServer): Server {
       });
     }
     broadcastPresence(io);
+
+    socket.on('board:title:update', (payload, ack) => {
+      try {
+        const title = setBoardTitle(typeof payload?.title === 'string' ? payload.title : '');
+        io.to('board').emit('board:title:updated', { title });
+        ack?.({ title });
+      } catch (err) {
+        console.error('socket board:title:update error:', err);
+        ack?.({ error: 'Erro ao atualizar título do quadro.' });
+      }
+    });
 
     socket.on('board:node:create', (payload, ack) => {
       try {

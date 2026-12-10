@@ -98,6 +98,11 @@ db.exec(`
     FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
   );
 
+  CREATE TABLE IF NOT EXISTS board_meta (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+  );
+
   CREATE INDEX IF NOT EXISTS idx_evidence_pages_evidence ON evidence_pages(evidence_id, page_order);
   CREATE INDEX IF NOT EXISTS idx_board_nodes_evidence ON board_nodes(evidence_id);
   CREATE INDEX IF NOT EXISTS idx_uploaded_files_evidence ON uploaded_files(evidence_id);

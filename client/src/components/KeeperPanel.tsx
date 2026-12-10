@@ -431,7 +431,7 @@ export const KeeperPanel: React.FC<KeeperPanelProps> = ({ user, onOpenBoard, onL
             </h2>
             <p className="text-sm text-[#a99275] max-w-md mt-1.5">
               {evidences.length === 0
-                ? 'Cadastre fotografias, recortes de jornais, cartas e relatórios policiais. Todas as pistas começam ocultas até você decidir liberá-las.'
+                ? 'Cadastre fotografias, recortes de jornais, cartas e relatórios. Todas as pistas começam ocultas até você decidir liberá-las.'
                 : 'Ajuste sua busca ou limpe os filtros para visualizar todas as evidências cadastradas.'}
             </p>
             {evidences.length === 0 && (
@@ -597,7 +597,7 @@ export const KeeperPanel: React.FC<KeeperPanelProps> = ({ user, onOpenBoard, onL
                     required
                     value={draft.title}
                     onChange={(e) => setDraft({ ...draft, title: e.target.value })}
-                    placeholder="Ex.: Relatório da Autópsia — Necrotério de Arkham"
+                    placeholder="Ex.: Registro de Óbito — Anexo 04"
                     className="w-full px-3.5 py-2 rounded bg-[#140e0a] border border-[#4a3525] text-[#f3e8d2] focus:outline-none focus:border-[#b89352]"
                   />
                 </div>
@@ -727,7 +727,7 @@ export const KeeperPanel: React.FC<KeeperPanelProps> = ({ user, onOpenBoard, onL
                               pages[idx] = { ...pages[idx], title: e.target.value };
                               setDraft({ ...draft, pages });
                             }}
-                            placeholder="Ex.: Página 1 — Fotografia do Cais / Arkham Advertiser"
+                            placeholder="Ex.: Página 1 — Fotografia do Local / Recorte de Jornal"
                             className="w-full px-3 py-1.5 rounded bg-[#110c09] border border-[#453123] text-sm text-[#f3e8d2] focus:outline-none focus:border-[#b89352]"
                           />
                         </div>

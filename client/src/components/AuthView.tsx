@@ -49,7 +49,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthenticated }) => {
         {/* Aba superior da pasta de arquivo */}
         <div className="inline-flex items-center gap-2 px-5 py-1.5 rounded-t-md bg-[#cbb58d] text-[#2a1f16] border-t border-x border-[#9f865d] font-typewriter text-xs tracking-widest uppercase shadow-md ml-4">
           <FileKey2 className="w-3.5 h-3.5 text-[#8f1d1d]" />
-          ARQUIVO Nº 1926-ARKHAM
+          ARQUIVO DE CAMPO • DOSSIÊ
         </div>
 
         {/* Pasta / Dossiê de acesso */}
@@ -60,7 +60,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthenticated }) => {
 
           <div className="mb-6">
             <p className="font-typewriter text-[11px] uppercase tracking-[0.2em] text-[#6d5742]">
-              Call of Cthulhu • Mesa Investigativa
+              Investigação Independente
             </p>
             <h1 className="font-display text-3xl font-bold text-[#1f1812] mt-1 leading-tight">
               Quadro de Investigação
@@ -127,7 +127,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onAuthenticated }) => {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="investigador@arkham.org"
+                placeholder="investigador@email.com"
                 className="w-full px-3.5 py-2.5 bg-[#faf4e8] border border-[#b39b74] rounded text-[#1f1812] placeholder-[#947f64] focus:outline-none focus:border-[#8f1d1d] focus:ring-1 focus:ring-[#8f1d1d]"
               />
             </div>

@@ -56,6 +56,6 @@ const httpServer = http.createServer(app);
 initRealtime(httpServer);
 
 httpServer.listen(config.port, () => {
-  console.log(`[ARKHAM API] Servidor ativo em http://localhost:${config.port}`);
-  console.log(`[ARKHAM API] E-mail do Mestre (Keeper): ${config.keeperEmail}`);
+  console.log(`[BOARD API] Servidor ativo em http://localhost:${config.port}`);
+  console.log(`[BOARD API] E-mail do Mestre (Keeper): ${config.keeperEmail}`);
 });

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Handle, NodeResizer, Position, type NodeProps } from '@xyflow/react';
-import { BookOpen, Trash2 } from 'lucide-react';
+import { BookOpen, Copy, Trash2 } from 'lucide-react';
 import { getProtectedFileUrl } from '../../api';
 import {
   CATEGORY_LABELS,
@@ -14,6 +14,7 @@ export interface BoardNodeActions {
   onUpdateData: (nodeId: string, patchData: Record<string, unknown>) => void;
   onResizeEnd: (nodeId: string, width: number, height: number, x: number, y: number) => void;
   onDeleteNode: (nodeId: string) => void;
+  onDuplicateNode: (nodeId: string) => void;
   onInspectEvidence: (evidenceId: string) => void;
 }
 
@@ -58,6 +59,40 @@ export const EvidenceNode: React.FC<NodeProps> = ({ id, data, selected }) => {
       }`}
     >
       <FourWayHandles />
+
+      {/* Barra de ações flutuante ao selecionar a evidência */}
+      {selected && (
+        <div
+          style={{ transform: `translateX(-50%) rotate(${-rotation}deg)` }}
+          className="nodrag absolute -top-12 left-1/2 flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[#1b130e]/95 border border-[#6e5038] shadow-xl z-40 whitespace-nowrap"
+        >
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              actions?.onDuplicateNode(id);
+            }}
+            className="px-2 py-1 rounded bg-[#2e2117] hover:bg-[#3f2d20] text-[#f3e8d2] font-typewriter text-[10px] uppercase tracking-wider flex items-center gap-1.5 cursor-pointer transition-colors"
+            title="Duplicar evidência no quadro (Ctrl+C / Ctrl+V)"
+          >
+            <Copy className="w-3.5 h-3.5 text-[#b89352]" />
+            Duplicar
+          </button>
+          <div className="w-px h-4 bg-[#4a3525]" />
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              actions?.onDeleteNode(id);
+            }}
+            className="px-2 py-1 rounded bg-[#3b1616] hover:bg-[#5c1f1f] text-[#f3c6c6] font-typewriter text-[10px] uppercase tracking-wider flex items-center gap-1.5 cursor-pointer transition-colors"
+            title="Excluir do quadro (Delete)"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            Excluir
+          </button>
+        </div>
+      )}
 
       {/* Alfinete vermelho no topo */}
       <div
@@ -104,29 +139,18 @@ export const EvidenceNode: React.FC<NodeProps> = ({ id, data, selected }) => {
           </p>
         )}
 
-        {/* Ações ao passar o mouse ou selecionar */}
-        <div className="mt-2.5 pt-2 border-t border-[#cdb68f] flex items-center justify-between gap-1.5">
+        {/* Botão para examinar o dossiê */}
+        <div className="mt-2.5 pt-2 border-t border-[#cdb68f] flex items-center">
           <button
             type="button"
             onClick={(e) => {
               e.stopPropagation();
               actions?.onInspectEvidence(evidence.id);
             }}
-            className="nodrag flex-1 py-1 px-2 rounded-xs bg-[#261a12] hover:bg-[#3a281c] text-[#f3e8d2] font-typewriter text-[10px] uppercase tracking-wider flex items-center justify-center gap-1 cursor-pointer"
+            className="nodrag flex-1 py-1.5 px-2 rounded-xs bg-[#261a12] hover:bg-[#3a281c] text-[#f3e8d2] font-typewriter text-[10px] uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer"
           >
-            <BookOpen className="w-3 h-3 text-[#b89352]" />
-            Examinar
-          </button>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              actions?.onDeleteNode(id);
-            }}
-            className="nodrag p-1 rounded-xs bg-[#e2d2b5] hover:bg-[#8f1d1d] text-[#5e4a38] hover:text-[#f3e8d2] transition-colors cursor-pointer"
-            title="Retirar do quadro (mantém no arquivo)"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
+            <BookOpen className="w-3.5 h-3.5 text-[#b89352]" />
+            Examinar Dossiê
           </button>
         </div>
       </div>
